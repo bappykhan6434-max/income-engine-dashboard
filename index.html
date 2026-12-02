@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101827">
+<title>Income Engine | Dashboard</title>
+<style>
+:root{--bg:#0b1220;--panel:#121d2e;--panel2:#172438;--line:#26364d;--text:#edf3fb;--muted:#9fb0c5;--accent:#61d5b0;--blue:#79a9ff;--red:#ff8f8f}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(145deg,#0b1220,#101c2d);color:var(--text);font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{padding:25px max(18px,calc((100% - 1120px)/2));border-bottom:1px solid var(--line);background:#0d1726}
+h1{font-size:25px;margin:0 0 5px}header p{margin:0;color:var(--muted)}main{max-width:1120px;margin:24px auto;padding:0 16px}
+.top{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:18px}
+.actions{display:flex;gap:8px;flex-wrap:wrap}button,.btn{border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:9px 13px;border-radius:9px;cursor:pointer;font-weight:600}button.primary{background:var(--accent);color:#092018;border-color:var(--accent)}button:hover{filter:brightness(1.1)}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.card{background:linear-gradient(160deg,var(--panel),#111b2b);border:1px solid var(--line);border-radius:14px;padding:16px}.metric{font-size:26px;font-weight:750;margin-top:4px}.muted{color:var(--muted);font-size:13px}
+.layout{display:grid;grid-template-columns:220px 1fr;gap:14px;margin-top:16px}.nav{display:flex;flex-direction:column;gap:7px}.nav button{text-align:left;background:transparent}.nav button.active{background:#20334a;border-color:#3c5878;color:#fff}
+section.view{min-width:0}.view h2{font-size:19px;margin:0 0 5px}.view p.sub{margin:0 0 16px;color:var(--muted);font-size:13px}
+.row{display:flex;gap:9px;flex-wrap:wrap}.field{display:flex;flex-direction:column;gap:5px;flex:1;min-width:160px;margin-bottom:10px}label{font-size:13px;color:var(--muted)}input,textarea,select{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:#0c1625;color:var(--text);font:inherit}textarea{min-height:85px;resize:vertical}
+form{background:#0f1a2a;border:1px solid var(--line);padding:13px;border-radius:11px;margin:12px 0}
+.item{padding:12px;border:1px solid var(--line);border-radius:10px;margin-top:8px;background:#101b2b}.item strong{display:block}.item small{color:var(--muted)}.item button{padding:5px 8px;font-size:12px;margin:8px 5px 0 0}
+.empty{color:var(--muted);padding:18px;text-align:center;border:1px dashed var(--line);border-radius:10px}
+.note{padding:12px;border-left:3px solid var(--accent);background:#102b2a;border-radius:7px;color:#d5f7ed;font-size:13px}
+footer{max-width:1120px;margin:20px auto 35px;padding:0 16px;color:var(--muted);font-size:12px}
+@media(max-width:760px){.grid{grid-template-columns:repeat(2,1fr)}.layout{grid-template-columns:1fr}.nav{display:grid;grid-template-columns:repeat(2,1fr)}.nav button{font-size:13px;padding:8px}main{margin-top:15px}.metric{font-size:22px}}
+@media(max-width:390px){.grid{grid-template-columns:1fr 1fr}.nav{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header><h1>Income Engine</h1><p>তোমার Business Research, Offer, Portfolio ও Client Workflow — এক জায়গায়।</p></header>
+<main>
+<div class="top"><div><strong id="today"></strong><div class="muted">ব্যক্তিগত কাজের ড্যাশবোর্ড · Version 1.0</div></div><div class="actions"><button id="exportBtn" class="primary">⬇ Backup Download</button><button id="importBtn">⬆ Restore Backup</button><input id="importFile" type="file" accept="application/json" hidden></div></div>
+<div class="grid">
+<div class="card"><div class="muted">Research Notes</div><div class="metric" id="count-research">0</div></div>
+<div class="card"><div class="muted">Service Offers</div><div class="metric" id="count-offers">0</div></div>
+<div class="card"><div class="muted">Portfolio Items</div><div class="metric" id="count-portfolio">0</div></div>
+<div class="card"><div class="muted">Client Leads</div><div class="metric" id="count-leads">0</div></div>
+</div>
+<div class="layout">
+<nav class="nav" aria-label="Dashboard sections">
+<button class="active" data-tab="overview">⌂ Overview</button><button data-tab="research">⌕ Business Research</button><button data-tab="offers">◇ Services & Offers</button><button data-tab="portfolio">▣ Portfolio</button><button data-tab="leads">◎ Client Pipeline</button><button data-tab="tasks">✓ Tasks</button>
+</nav>
+<section class="view" id="view"></section>
+</div>
+</main>
+<footer>Data is saved in this browser on this device. Use Backup Download regularly. Clearing browser data or changing devices can remove local data unless you restore a backup.</footer>
+<script>
+const KEY='income-engine-dashboard-v1';
+const blank=()=>({research:[],offers:[],portfolio:[],leads:[],tasks:[]});
+let db;try{db=JSON.parse(localStorage.getItem(KEY))||blank()}catch(e){db=blank()}
+for(const k of Object.keys(blank()))if(!Array.isArray(db[k]))db[k]=[];
+const save=()=>{localStorage.setItem(KEY,JSON.stringify(db));renderStats()};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const labels={research:'Business Research',offers:'Services & Offers',portfolio:'Portfolio',leads:'Client Pipeline',tasks:'Tasks'};
+let tab='overview';
+document.getElementById('today').textContent=new Intl.DateTimeFormat('en',{dateStyle:'full'}).format(new Date());
+function renderStats(){for(const k of Object.keys(labels))document.getElementById('count-'+k)?.textContent;document.getElementById('count-research').textContent=db.research.length;document.getElementById('count-offers').textContent=db.offers.length;document.getElementById('count-portfolio').textContent=db.portfolio.length;document.getElementById('count-leads').textContent=db.leads.length}
+function listItems(key){if(!db[key].length)return '<div class="empty">এখনো কোনো তথ্য যোগ করা হয়নি।</div>';return db[key].map((x,i)=>'<article class="item"><strong>'+esc(x.title)+'</strong>'+(x.meta?'<small>'+esc(x.meta)+'</small>':'')+(x.body?'<p>'+esc(x.body).replace(/\n/g,'<br>')+'</p>':'')+(x.status?'<small>Status: '+esc(x.status)+'</small>':'')+'<br><button data-del="'+key+'" data-i="'+i+'">Delete</button></article>').join('')}
+const configs={
+research:{title:'Research Note',fields:[['title','Company / Niche / Topic','text'],['meta','Source / URL / Date','text'],['body','Findings & Opportunity','textarea']]},
+offers:{title:'Service Offer',fields:[['title','Service Name','text'],['meta','Target Client / Price idea (optional)','text'],['body','Deliverables, scope & outcome','textarea']]},
+portfolio:{title:'Portfolio Item',fields:[['title','Project / Case Study Title','text'],['meta','Project Type / Status','text'],['body','Problem, process, sample link & result (honest evidence only)','textarea']]},
+leads:{title:'Client Lead',fields:[['title','Company / Client Name','text'],['meta','Website / Contact source','text'],['body','Need, next action & notes','textarea']],status:true},
+tasks:{title:'Task',fields:[['title','Task Name','text'],['meta','Due date / Priority','text'],['body','Details','textarea']],status:true}
+};
+function formFor(key){let c=configs[key];return '<form id="addForm"><h3>'+c.title+'</h3><div class="row">'+c.fields.map(f=>'<div class="field"><label>'+f[1]+'</label>'+(f[2]==='textarea'?'<textarea name="'+f[0]+'"></textarea>':'<input name="'+f[0]+'" type="'+f[2]+'" '+(f[0]==='title'?'required':'')+' />')+'</div>').join('')+(c.status?'<div class="field"><label>Status</label><select name="status"><option>Not started</option><option>In progress</option><option>Waiting</option><option>Completed</option></select></div>':'')+'</div><button class="primary" type="submit">+ Add</button></form>'}
+function render(){const v=document.getElementById('view');document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
+if(tab==='overview'){v.innerHTML='<h2>Welcome to your Income Engine</h2><p class="sub">ধাপে ধাপে একটি repeatable income system তৈরি করো।</p><div class="note">শুরু করার নিয়ম: Research → Service Offer → Portfolio → Client Pipeline → Delivery & Repeat. এখানে কোনো আয় বা client result স্বয়ংক্রিয়ভাবে ধরে নেওয়া হয় না; বাস্তব তথ্য নিজে যোগ করবে।</div><div class="item"><strong>Current workflow</strong><p>১. Market ও niche research<br>২. নির্দিষ্ট service package তৈরি<br>৩. বাস্তব sample দিয়ে portfolio<br>৪. Client lead ও follow-up track<br>৫. কাজের ফলাফল ও recurring opportunity নথিভুক্ত</p></div><div class="item"><strong>Data safety</strong><p>তথ্য এই browser-এর local storage-এ থাকে। নিয়মিত Backup Download করে নিরাপদ স্থানে রাখবে। অন্য browser বা device-এ Restore করতে হবে।</p></div>'}
+else{v.innerHTML='<h2>'+labels[tab]+'</h2><p class="sub">তথ্য যোগ করো, আপডেট রাখো এবং প্রয়োজন হলে backup নাও।</p>'+formFor(tab)+'<div id="items">'+listItems(tab)+'</div>';
+document.getElementById('addForm').addEventListener('submit',e=>{e.preventDefault();const fd=new FormData(e.target),obj={};for(const [k,val] of fd.entries())obj[k]=val;db[tab].unshift(obj);save();render()});
+v.querySelectorAll('[data-del]').forEach(b=>b.addEventListener('click',()=>{const k=b.dataset.del,i=Number(b.dataset.i);if(confirm('এই item মুছে ফেলতে চাও?')){db[k].splice(i,1);save();render()}}));
+}}
+document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',()=>{tab=b.dataset.tab;render()}));
+document.getElementById('exportBtn').addEventListener('click',()=>{const blob=new Blob([JSON.stringify({app:'Income Engine Dashboard',version:1,exportedAt:new Date().toISOString(),data:db},null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='income-engine-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();URL.revokeObjectURL(a.href)});
+document.getElementById('importBtn').addEventListener('click',()=>document.getElementById('importFile').click());
+document.getElementById('importFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const x=JSON.parse(await f.text());const data=x.data||x;if(!Object.keys(blank()).every(k=>Array.isArray(data[k])))throw Error('Invalid backup');if(confirm('বর্তমান ডেটা backup দিয়ে replace হবে. Continue?')){db=data;save();render();alert('Backup restored.')}}catch(err){alert('Backup file পড়া যায়নি বা format সঠিক নয়।')}e.target.value=''});
+renderStats();render();
+</script>
+</body></html>
