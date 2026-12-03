@@ -100,7 +100,7 @@ function relationOptions(collection,selected){
  return '<option value="">— None —</option>'+records.map(r=>'<option value="'+esc(r.id)+'" '+(r.id===selected?"selected":"")+'>'+esc(r.title)+'</option>').join("");
 }
 function fieldMarkup(field,record={}){
- const [key,label,type="text",extra=""]=field;const value=record[key];
+ const [key,label,type="text",extra=""]=field;const value=record[key]??(key==="priceAmount"?record.pricing?.amount:key==="currency"?record.pricing?.currency:key==="pricingBasis"?record.pricing?.basis:undefined);
  const full=type==="textarea"?" full":"";
  let control="";
  if(type==="textarea"){
