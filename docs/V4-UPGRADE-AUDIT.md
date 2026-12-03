@@ -69,3 +69,15 @@
 
 ## Important limitation
 The repository source does not contain the user's browser localStorage data. The user must download a JSON backup from the live v1.0 dashboard before replacing or migrating browser data.
+
+## Execution log — Step 02 (2026-12-03)
+- Updated `index.html` on `v4-development` with the Deep Leaf Green + Deep Purple + White visual system.
+- Added an AI Research Center form for topic, target market, audience, research type, source URLs, and research goal.
+- Added structured research-prompt generation, copy-to-clipboard with a selection fallback, and an Open ChatGPT action.
+- Added saving the generated research brief to Research Notes, clearly marked as pending findings until actual research is completed.
+- Preserved the v1.0 localStorage key `income-engine-dashboard-v1` and all five original data collections.
+- Improved restore flow to download a pre-restore backup before replacing current data.
+- Kept AI/API credentials out of the public source; this version does not claim autonomous background research.
+- Source-level verification after commit confirmed the AI Research Center, palette tokens, prompt-copy flow, pre-restore backup, original storage key, and original collections are present. No browser runtime test has been completed yet.
+- The user's uploaded JSON backup contains one Research record and empty Offers, Portfolio, Leads, and Tasks collections. It is not embedded in the public repository; the user will restore the backup in their own browser when testing the development build.
+- Commit: `b8af9e928912a204ac351d0d4980765d327ba1d4`
