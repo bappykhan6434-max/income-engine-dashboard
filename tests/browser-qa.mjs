@@ -142,7 +142,7 @@ try {
   await page.locator("#backupFile").setInputFiles({
     name: "invalid.json", mimeType: "application/json", buffer: Buffer.from('{"app":"wrong"}')
   });
-  await page.getByText("This is not an Income Engine backup.").waitFor();
+  await page.getByText("Unsupported backup format or version.").waitFor();
   assert.equal(await (await cardByTitle("QA restored record")).count(), 1, "Invalid restore changed existing data");
 
   // Refresh persistence and narrow-screen layout.
