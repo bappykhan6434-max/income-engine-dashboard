@@ -10,7 +10,7 @@ Requires Node.js 18 or later:
 node --test tests/core.test.mjs
 ```
 
-The suite contains 10 tests covering V1 migration, non-destructive storage, CRUD, stable IDs, all nine collections, relationship-safe deletion, backup/restore, URL and pricing validation.
+The core suite contains 10 tests covering V1 migration, non-destructive storage, CRUD, stable IDs, all nine collections, relationship-safe deletion, backup/restore, URL and pricing validation. The Playwright browser suite covers module navigation, create/edit persistence, search, status filtering, Bangladesh local date-time round-trip, linked-record deletion, backup download, valid/invalid restore, refresh persistence, and a 390px mobile viewport.
 
 ## Browser data
 
@@ -23,6 +23,13 @@ The suite contains 10 tests covering V1 migration, non-destructive storage, CRUD
 
 The interface validates the complete selected backup and displays collection counts before confirmation. After confirmation it starts a pre-restore V4 snapshot download, waits briefly for the browser download to start, and then replaces V4 data. Browser download completion itself cannot be independently verified by the page; check the browser's download list.
 
+## QA status
+
+- Latest GitHub Actions V4 QA run: passed (core tests, dashboard module syntax check, and Playwright browser acceptance tests).
+- Workflow: `.github/workflows/v4-qa.yml`.
+- Browser test: `tests/browser-qa.mjs`.
+- A physical-device/manual review is still recommended before release.
+
 ## Important limitations
 
-The V4 UI and core logic are under development. The interface has not yet completed full real-browser/device acceptance testing. Do not treat this development branch as the published production dashboard.
+V4 is local-first: browser/device storage only, with no cloud sync, autonomous research, or automatic client outreach. This is the `v4-build` development branch and is not deployed. Do not treat it as a public production service.
