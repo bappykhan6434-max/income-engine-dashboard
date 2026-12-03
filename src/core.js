@@ -354,5 +354,6 @@ export function downloadTextFile(filename, text, documentRef = globalThis.docume
   anchor.href = url;
   anchor.download = filename;
   anchor.click();
-  URL.revokeObjectURL(url);
+  // Give the browser time to start the download before releasing the object URL.
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
 }
