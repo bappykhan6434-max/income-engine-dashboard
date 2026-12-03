@@ -78,6 +78,7 @@ let pendingRestore=null;
 let searchTerm="";
 let statusFilter="";
 let sortDirection="desc";
+let showCreateForm=false;
 const $=id=>document.getElementById(id);
 const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const toast=(message,error=false)=>{const el=$("toast");el.textContent=message;el.className=error?"error":"";el.style.display="block";clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.style.display="none",3600)};
@@ -88,8 +89,8 @@ function updateEnvelope(next){envelope=store.saveData(next);renderMetrics()}
 function renderMetrics(){
  const d=data();
  const count=key=>d[key].length;
- const paid=d.revenue.filter(x=>x.paymentStatus==="Paid").reduce((s,x)=>s+Number(x.amount||0),0);
- const cost=d.expenses.filter(x=>x.paymentStatus==="Paid").reduce((s,x)=>s+Number(x.amount||0),0);
+ const paid=d.revenue.filter(x=>x.paymentStatus==="Paid"&&(x.currency||"BDT")==="BDT").reduce((s,x)=>s+Number(x.amount||0),0);
+ const cost=d.expenses.filter(x=>x.paymentStatus==="Paid"&&(x.currency||"BDT")==="BDT").reduce((s,x)=>s+Number(x.amount||0),0);
  const cards=[["Research",count("research"),"Market opportunities"],["Offers",count("offers"),"Service packages"],["Active Leads",d.leads.filter(x=>!["Won","Lost"].includes(x.stage)).length,"Open pipeline"],["Projects",count("projects"),"Delivery records"],["Net Cash (BDT*)",money(paid-cost,"BDT"),"Paid revenue − paid costs"]];
  $("metrics").innerHTML=cards.map(c=>'<div class="metric"><div class="label">'+esc(c[0])+'</div><div class="value">'+esc(c[1])+'</div><div class="hint">'+esc(c[2])+'</div></div>').join("");
 }
@@ -146,7 +147,7 @@ function listModule(key){
  if(statusFilter)records=records.filter(r=>statusValue(r)===statusFilter);
  const statusOptions=[...new Set(data()[key].map(statusValue).filter(Boolean))].sort();
  return '<div class="modulebar"><div class="filters"><input id="searchInput" type="search" placeholder="Search this module…" value="'+esc(searchTerm)+'"><select id="statusFilter"><option value="">All statuses</option>'+statusOptions.map(s=>'<option '+(s===statusFilter?"selected":"")+'>'+esc(s)+'</option>').join("")+'</select><button id="sortBtn" class="small">Sort '+(sortDirection==="desc"?"Newest":"Oldest")+'</button></div><button class="primary" id="newRecordBtn">+ Add New</button></div>'+
- (editId?moduleForm(key,Core.getRecord(key,editId,data())||{}):"")+
+ ((editId||showCreateForm)?moduleForm(key,editId?(Core.getRecord(key,editId,data())||{}):{}):"")+
  (records.length?'<div class="records">'+records.map(r=>'<article class="record"><div class="recordtop"><div><h3>'+esc(r.title)+'</h3><div class="meta">Created '+fmtDate(r.createdAt)+' · Updated '+fmtDate(r.updatedAt)+'</div></div><div>'+recordMeta(key,r)+'</div></div>'+recordBody(key,r)+'<div class="recordactions"><button class="small purple" data-edit="'+esc(r.id)+'">Edit</button><button class="small danger" data-delete="'+esc(r.id)+'">Delete</button></div></article>').join("")+'</div>':'<div class="empty">No records found. Use “Add New” to create your first item.</div>');
 }
 function overview(){
@@ -155,8 +156,8 @@ function overview(){
  const overdue=tasks.filter(t=>t.dueAt&&new Date(t.dueAt)<new Date()).length;
  const workflow=["research","businessModels","offers","portfolio","leads","projects","revenue"];
  const flow=workflow.map((k,i)=>'<span>'+esc(navLabels[k])+' · '+d[k].length+'</span>'+(i<workflow.length-1?'<b>→</b>':"")).join("");
- const paid=d.revenue.filter(x=>x.paymentStatus==="Paid").reduce((s,x)=>s+Number(x.amount||0),0);
- const expenses=d.expenses.filter(x=>x.paymentStatus==="Paid").reduce((s,x)=>s+Number(x.amount||0),0);
+ const paid=d.revenue.filter(x=>x.paymentStatus==="Paid"&&(x.currency||"BDT")==="BDT").reduce((s,x)=>s+Number(x.amount||0),0);
+ const expenses=d.expenses.filter(x=>x.paymentStatus==="Paid"&&(x.currency||"BDT")==="BDT").reduce((s,x)=>s+Number(x.amount||0),0);
  return '<h2>Command Center</h2><p class="sub">তোমার business workflow, outstanding tasks ও financial snapshot.</p><div class="notice">Start with evidence. Research → Business Model → Offer → Portfolio → Lead → Delivery → Revenue. Sample বা simulated work কখনো client result হিসেবে দেখাবে না।</div><div class="panel"><h3>Income Engine Workflow</h3><div class="flow">'+flow+'</div></div><div class="grid2" style="margin-top:12px"><div class="panel"><h3>Next Actions</h3>'+(tasks.length?tasks.map(t=>'<div class="statrow"><span>'+esc(t.title)+'</span><span>'+esc(t.priority||"—")+' · '+fmtDate(t.dueAt)+'</span></div>').join(""):'<div class="empty">No open tasks. Add a task to plan your next move.</div>')+'<p class="meta">'+overdue+' overdue task(s) among the next listed tasks.</p><button class="small purple" data-goto="tasks">Open Tasks</button></div><div class="panel"><h3>Cash Snapshot</h3><div class="statrow"><span>Paid Revenue</span><strong>'+money(paid,"BDT")+'</strong></div><div class="statrow"><span>Paid Expenses</span><strong>'+money(expenses,"BDT")+'</strong></div><div class="statrow"><span>Net Cash (BDT*)</span><strong>'+money(paid-expenses,"BDT")+'</strong></div><p class="meta">* Snapshot totals BDT values only. Add records with consistent currency before using totals for decisions.</p><button class="small purple" data-goto="revenue">Open Finance</button></div></div><div class="panel" style="margin-top:12px"><h3>Execution Reminder</h3><p class="sub">এখনো কোনো বাস্তব client বা আয় নিজে থেকে তৈরি হয়নি। তোমার যাচাইকৃত তথ্য যোগ করো এবং portfolio evidence পরিষ্কারভাবে label করো।</p></div>';
 }
 function systemView(){
@@ -209,9 +210,9 @@ $("restoreBtn").addEventListener("click",startRestore);
 $("navigation").addEventListener("click",e=>{const b=e.target.closest("[data-view]");if(!b)return;currentView=b.dataset.view;editId=null;searchTerm="";statusFilter="";render();});
 $("view").addEventListener("click",async e=>{
  const goto=e.target.closest("[data-goto]");if(goto){currentView=goto.dataset.goto;editId=null;render();return;}
- if(e.target.closest("#newRecordBtn")){editId=null;$("view").innerHTML=$("view").innerHTML.replace("</p>", "</p>")+"";const key=currentView;$("view").innerHTML=$("view").innerHTML.replace('<div class="modulebar">','<div class="modulebar">');renderWithForm(key);return;}
- if(e.target.closest("#cancelEdit")){clearEdit();return;}
- const edit=e.target.closest("[data-edit]");if(edit){editId=edit.dataset.edit;render();return;}
+ if(e.target.closest("#newRecordBtn")){editId=null;showCreateForm=true;render();return;}
+ if(e.target.closest("#cancelEdit")){editId=null;showCreateForm=false;render();return;}
+ const edit=e.target.closest("[data-edit]");if(edit){editId=edit.dataset.edit;showCreateForm=false;render();return;}
  const del=e.target.closest("[data-delete]");if(del){
   const id=del.dataset.delete;const record=Core.getRecord(currentView,id,data());if(!record)return;
   const impact=Core.getDeleteImpact(currentView,id,data());
@@ -235,14 +236,14 @@ $("view").addEventListener("submit",e=>{
   let result;
   if(editId)result=Core.updateRecord(key,editId,record,data());
   else result=Core.createRecord(key,record,data());
-  updateEnvelope(result.data);editId=null;render();toast("Record saved successfully.");
+  updateEnvelope(result.data);editId=null;showCreateForm=false;render();toast("Record saved successfully.");
  }catch(err){toast(err.message,true);}
 });
 $("view").addEventListener("input",e=>{
  if(e.target.id==="searchInput"){searchTerm=e.target.value;const pos=e.target.selectionStart;render();const next=$("searchInput");next?.focus();next?.setSelectionRange(pos,pos);}
 });
 $("view").addEventListener("change",e=>{if(e.target.id==="statusFilter"){statusFilter=e.target.value;render();}});
-$("cancelEdit").addEventListener?.("click",()=>{});
+
 $("backupFile").addEventListener("change",async e=>{
  const file=e.target.files?.[0];if(!file)return;
  try{
