@@ -209,7 +209,7 @@ function formToRecord(form,key){
  }
  return out;
 }
-function downloadSnapshot(text){Core.downloadTextFile("income-engine-v4-pre-restore-"+new Date().toISOString().slice(0,10)+".json",text);}
+function downloadSnapshot(text){return new Promise(resolve=>{Core.downloadTextFile("income-engine-v4-pre-restore-"+new Date().toISOString().slice(0,10)+".json",text);setTimeout(resolve,1800);});}
 function exportCurrent(){const text=Core.exportBackup(envelope);Core.downloadTextFile("income-engine-v4-backup-"+new Date().toISOString().slice(0,10)+".json",text);toast("Full V4 backup download started.");}
 function startRestore(){ $("backupFile").click(); }
 $("backupBtn").addEventListener("click",exportCurrent);
