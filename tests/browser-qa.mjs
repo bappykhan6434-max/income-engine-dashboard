@@ -13,7 +13,12 @@ async function openModule(name) {
 async function addRecord(values) {
   await page.locator("#newRecordBtn").click();
   for (const [key, value] of Object.entries(values)) {
-    await page.locator(`#recordForm [name="${key}"]`).fill(String(value));
+    const field = page.locator(`#recordForm [name="${key}"]`);
+    if (await field.evaluate(el => el.tagName === "SELECT")) {
+      await field.selectOption({ label: String(value) });
+    } else {
+      await field.fill(String(value));
+    }
   }
   await page.locator('#recordForm button[type="submit"]').click();
   await page.getByText("Record saved successfully.").waitFor();
