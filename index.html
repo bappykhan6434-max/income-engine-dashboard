@@ -188,14 +188,21 @@ function formToRecord(form,key){
  const raw=Object.fromEntries(new FormData(form).entries());
  const out={title:raw.title.trim()};
  for(const [field,value] of Object.entries(raw)){
-  if(field==="title"||value==="")continue;
+  if(field==="title")continue;
+  if(value===""){
+   if(["researchId","businessModelId","offerId","leadId","projectId"].includes(field))out[field]=null;
+   else if(["sources","customerSegments","painPoints","competitors","assumptions","acquisitionChannels","costAssumptions","risks","validationTests","deliverables","exclusions","proofPoints","blockers","milestones"].includes(field))out[field]=[];
+   else if(["followUpAt","dueAt","startAt","expectedAt","receivedAt","incurredAt"].includes(field))out[field]=null;
+   else out[field]="";
+   continue;
+  }
   out[field]=toInputValue(field,value);
  }
  if(key==="offers"&&raw.priceAmount!==""){
   out.pricing={amount:Number(raw.priceAmount),currency:raw.currency||"BDT",basis:raw.pricingBasis||"Per project"};
   delete out.priceAmount;delete out.pricingBasis;
  }
- if(key==="offers"&&raw.priceAmount===""){delete out.priceAmount;delete out.pricingBasis;}
+ if(key==="offers"&&raw.priceAmount===""){out.pricing=null;delete out.priceAmount;delete out.pricingBasis;}
  if(key==="revenue"||key==="expenses"){
   out.amount=Number(raw.amount);
   if(!Number.isFinite(out.amount)||out.amount<0)throw new Error("Enter a valid non-negative amount.");
