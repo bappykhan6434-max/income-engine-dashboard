@@ -71,4 +71,7 @@ V4 is not complete until all core modules work, records can be edited and linked
 - Stable baseline: `main` (V1).
 - Experimental V2 branch: `v4-development` (not used as V4 base).
 - V4 implementation branch: `v4-build`, created from `main`.
+- Core automated suite: 10/10 passed.
+- Playwright browser acceptance suite: passed for navigation, CRUD/edit persistence, search/filter, local date-time, relationship-safe deletion, backup/restore, invalid restore, refresh persistence, and narrow mobile viewport.
+- Manual physical-device acceptance and user review remain before release approval.
 - No changes to `main`; no deployment.
