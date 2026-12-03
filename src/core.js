@@ -63,8 +63,30 @@ function validateRecord(record, collection, seenIds) {
       (typeof record.amount !== "number" || !Number.isFinite(record.amount) || record.amount < 0)) {
     throw new Error("Invalid amount on record " + id + ".");
   }
-  if (record.currency != null && !/^[A-Z]{3}$/.test(record.currency)) {
+  if (record.currency != null && record.currency !== "" && !/^[A-Z]{3}$/.test(record.currency)) {
     throw new Error("Invalid currency on record " + id + ".");
+  }
+  if (record.pricing != null) {
+    if (!isObject(record.pricing) || (record.pricing.amount != null &&
+        (typeof record.pricing.amount !== "number" || !Number.isFinite(record.pricing.amount) || record.pricing.amount < 0))) {
+      throw new Error("Invalid pricing on record " + id + ".");
+    }
+    if (record.pricing.currency != null && !/^[A-Z]{3}$/.test(record.pricing.currency)) {
+      throw new Error("Invalid pricing currency on record " + id + ".");
+    }
+  }
+  for (const field of ["website", "sampleUrl"]) {
+    if (record[field]) {
+      let url;
+      try { url = new URL(record[field]); } catch { throw new Error("Invalid URL in " + field + " on record " + id + "."); }
+      if (!["http:", "https:"].includes(url.protocol)) throw new Error("Only HTTP(S) URLs are allowed in " + field + ".");
+    }
+  }
+  for (const field of ["dueAt", "followUpAt", "startAt", "expectedAt", "receivedAt", "incurredAt"]) {
+    if (record[field] != null && record[field] !== "" &&
+        (typeof record[field] !== "string" || Number.isNaN(Date.parse(record[field])))) {
+      throw new Error("Invalid date in " + field + " on record " + id + ".");
+    }
   }
   return record;
 }
