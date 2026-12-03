@@ -29,7 +29,7 @@ async function cardByTitle(title) {
 
 try {
   await page.goto(base);
-  await page.getByRole("heading", { name: "Income Engine" }).waitFor();
+  await page.getByRole("heading", { name: "Income Engine", exact: true }).waitFor();
   assert.match(await page.title(), /Income Engine V4/);
 
   // Create form state must not leak into the next module.
