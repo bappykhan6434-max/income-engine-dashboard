@@ -112,7 +112,7 @@ function fieldMarkup(field,record={}){
  }else if(type==="relation"){
   control='<select name="'+key+'">'+relationOptions(extra,value)+'</select>';
  }else if(type==="date"){
-  const dateValue=value?new Date(value).toISOString().slice(0,16):"";
+  const dateValue=value?(()=>{const d=new Date(value);return Number.isNaN(d.getTime())?"":new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16)})():"";
   control='<input type="datetime-local" name="'+key+'" value="'+esc(dateValue)+'">';
  }else{
   const inputType=type==="number"?"number":type==="url"?"url":"text";
@@ -214,7 +214,7 @@ function exportCurrent(){const text=Core.exportBackup(envelope);Core.downloadTex
 function startRestore(){ $("backupFile").click(); }
 $("backupBtn").addEventListener("click",exportCurrent);
 $("restoreBtn").addEventListener("click",startRestore);
-$("navigation").addEventListener("click",e=>{const b=e.target.closest("[data-view]");if(!b)return;currentView=b.dataset.view;editId=null;searchTerm="";statusFilter="";render();});
+$("navigation").addEventListener("click",e=>{const b=e.target.closest("[data-view]");if(!b)return;currentView=b.dataset.view;editId=null;showCreateForm=false;searchTerm="";statusFilter="";render();});
 $("view").addEventListener("click",async e=>{
  const goto=e.target.closest("[data-goto]");if(goto){currentView=goto.dataset.goto;editId=null;render();return;}
  if(e.target.closest("#newRecordBtn")){editId=null;showCreateForm=true;render();return;}
