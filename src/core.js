@@ -135,11 +135,17 @@ export function createStore(storage = globalThis.localStorage) {
   function writeEnvelope(envelope) {
     const safe = makeEnvelope(envelope.data, nowISO());
     const serialized = JSON.stringify(safe);
+    const previous = readRaw(V4_STORAGE_KEY);
     try {
       storage.setItem(V4_STORAGE_KEY, serialized);
       const readBack = storage.getItem(V4_STORAGE_KEY);
       if (readBack !== serialized) throw new Error("Storage read-back did not match.");
     } catch (error) {
+      // Restore the previous value if a post-write verification fails.
+      try {
+        if (previous === null) storage.removeItem(V4_STORAGE_KEY);
+        else storage.setItem(V4_STORAGE_KEY, previous);
+      } catch { /* preserve the original storage error */ }
       throw new Error("Could not safely save V4 data: " + error.message);
     }
     return safe;
